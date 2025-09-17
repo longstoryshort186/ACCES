@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Elevated Work Platform Hire - Melbourne</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; color: #333; }
+    h1 { text-align: center; margin-bottom: 20px; }
+    .controls { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+    input, select { padding: 8px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .company { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .company h3 { margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+    .equipment { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .equipment-item { display: flex; align-items: center; gap: 10px; border: 1px solid #ddd; border-radius: 6px; padding: 10px; background: #fafafa; }
+    .equipment-item img { width: 60px; height: 40px; object-fit: cover; border-radius: 4px; }
+    button { padding: 6px 12px; background: #0077cc; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #005fa3; }
+    .cart { margin-top: 30px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .cart h2 { margin-top: 0; }
+    .cart ul { list-style: none; padding: 0; }
+    .cart li { margin-bottom: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Elevated Work Platform Hire (Melbourne)</h1>
+
+  <div class="controls">
+    <input id="searchBox" type="text" placeholder="Search equipment or company..." oninput="renderCompanies()">
+    <select id="sortBox" onchange="renderCompanies()">
+      <option value="">Sort by</option>
+      <option value="low">Price: Low → High</option>
+      <option value="high">Price: High → Low</option>
+    </select>
+  </div>
+
+  <div id="companyList" class="grid"></div>
+
+  <div class="cart">
+    <h2>Cart</h2>
+    <ul id="cartItems"></ul>
+    <p><b>Total: $<span id="cartTotal">0</span></b></p>
+    <button onclick="checkout()">Checkout</button>
+  </div>
+
+  <script>
+    const companies = [
+      {
+        name: "Melbourne Access Hire",
+        equipment: [
+          { name: "Scissor Lift 19ft", rate: 120, img: "https://via.placeholder.com/120x80?text=Scissor19" },
+          { name: "Boom Lift 45ft", rate: 250, img: "https://via.placeholder.com/120x80?text=Boom45" }
+        ]
+      },
+      {
+        name: "City EWP Rentals",
+        equipment: [
+          { name: "Scissor Lift 26ft", rate: 150, img: "https://via.placeholder.com/120x80?text=Scissor26" },
+          { name: "Knuckle Boom 60ft", rate: 400, img: "https://via.placeholder.com/120x80?text=Knuckle60" }
+        ]
+      },
+      {
+        name: "SkyReach Hire Solutions",
+        equipment: [
+          { name: "Vertical Mast Lift 12ft", rate: 100, img: "https://via.placeholder.com/120x80?text=Mast12" },
+          { name: "Spider Lift 75ft", rate: 600, img: "https://via.placeholder.com/120x80?text=Spider75" }
+        ]
+      }
+    ];
+
+    const cart = [];
+
+    function renderCompanies() {
+      const search = document.getElementById("searchBox").value.toLowerCase();
+      const sort = document.getElementById("sortBox").value;
+      const list = document.getElementById("companyList");
+      list.innerHTML = "";
+
+      let items = [];
+      companies.forEach(c => {
+        c.equipment.forEach(eq => {
+          if (
+            c.name.toLowerCase().includes(search) ||
+            eq.name.toLowerCase().includes(search)
+          ) {
+            items.push({ company: c.name, ...eq });
+          }
+        });
+      });
+
+      if (sort === "low") items.sort((a,b) => a.rate - b.rate);
+      if (sort === "high") items.sort((a,b) => b.rate - a.rate);
+
+      items.forEach(eq => {
+        const div = document.createElement("div");
+        div.className = "company";
+        div.innerHTML = `
+          <h3>${eq.company}</h3>
+          <div class="equipment-item">
+            <img src="${eq.img}">
+            <div>
+              <b>${eq.name}</b><br>
+              $${eq.rate}/day<br>
+              <label>Days: <input type="number" id="days-${eq.company}-${eq.name}" value="1" min="1" style="width:60px"></label><br>
+              <button onclick="addToCart('${eq.company}','${eq.name}',${eq.rate},'days-${eq.company}-${eq.name}')">Add</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function addToCart(company, item, rate, inputId) {
+      const days = parseInt(document.getElementById(inputId).value) || 1;
+      cart.push({ company, item, rate, days });
+      renderCart();
+    }
+
+    function renderCart() {
+      const ul = document.getElementById("cartItems");
+      ul.innerHTML = "";
+      let total = 0;
+      cart.forEach(c => {
+        const cost = c.rate * c.days;
+        total += cost;
+        const li = document.createElement("li");
+        li.textContent = `${c.item} (${c.company}) - $${c.rate}/day × ${c.days} days = $${cost}`;
+        ul.appendChild(li);
+      });
+      document.getElementById("cartTotal").textContent = total;
+    }
+
+    function checkout() {
+      if (cart.length === 0) {
+        alert("Cart is empty.");
+        return;
+      }
+      let msg = "Order Summary:\n\n";
+      let total = 0;
+      cart.forEach(c => {
+        const cost = c.rate * c.days;
+        total += cost;
+        msg += `${c.item} (${c.company}) - $${c.rate}/day × ${c.days} = $${cost}\n`;
+      });
+      msg += `\nTotal: $${total}`;
+      alert(msg);
+      cart.length = 0;
+      renderCart();
+    }
+
+    renderCompanies();
+  </script>
+</body>
+</html>
